@@ -8,6 +8,7 @@ import (
 	"github.com/ballinwza/scraper-dashboard-be/pkg/helper"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func (u *userUsecase) Login(ctx context.Context, username, password, userAgent, clientIp string) (*string, *string, error) {
@@ -17,10 +18,15 @@ func (u *userUsecase) Login(ctx context.Context, username, password, userAgent, 
 		"username": username,
 	}
 
-	// user, err := u.mongodbRepo.FindOneByFilter(ctx, collectionName, filter)
-	// if err != nil {
-	// 	return nil, nil, domain.ErrInvalidCredentials
-	// }
+	user, err := u.mongodbRepo.FindOneByFilter(ctx, collectionName, filter)
+	if err != nil {
+		return nil, nil, domain.ErrInvalidCredentials
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password))
+	if err != nil {
+		return nil, nil, domain.ErrInvalidCredentials
+	}
 
 	// Generate new AccessToken & Refresh Token
 	refreshToken, err := u.generateRefreshToken(u.cfg.JwtRefreshSecret, username, u.cfg.JwtRefreshExpirationMins)
@@ -56,7 +62,7 @@ func (u *userUsecase) Login(ctx context.Context, username, password, userAgent, 
 		}}},
 	}
 
-	user, err := u.mongodbRepo.FindOneAndUpdate(ctx, collectionName, filter, pipeline)
+	user, err = u.mongodbRepo.FindOneAndUpdate(ctx, collectionName, filter, pipeline)
 	if err != nil {
 		return nil, nil, domain.ErrInvalidCredentials
 	}

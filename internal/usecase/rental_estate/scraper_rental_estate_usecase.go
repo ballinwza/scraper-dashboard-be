@@ -27,7 +27,7 @@ func (u *rentalEstateUsecase) ScraperRentalEstate(ctx context.Context, targetURL
 	}
 
 	if len(items) == 0 {
-		return domain.ErrInvalidInput
+		return domain.ErrInvalidInput 
 	}
 
 	// Upsert
